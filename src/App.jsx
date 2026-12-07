@@ -6,7 +6,7 @@ import BookCreate from './components/BookCreate'
 import BookEdit from './components/BookEdit'
 import AiCover from './components/AiCover'
 
-const API_URL = 'http://localhost:3000/books'
+const API_URL = 'http://localhost:8080/books'
 const BOOKS_PER_PAGE = 8
 
 function App() {
@@ -125,7 +125,7 @@ function App() {
       const data = await response.json()
 
       setBooks((prevBooks) => prevBooks.map((book) =>
-        book.id === id ? data : book
+       String(book.id) === String(id) ? data : book
       ))
       setEditBook(null)
 
@@ -153,7 +153,7 @@ function App() {
         throw new Error('도서 삭제 요청 실패')
       }
 
-      setBooks((prevBooks) => prevBooks.filter((book) => book.id !== id))
+      setBooks((prevBooks) => prevBooks.filter((book) => String(book.id) !== String(id)))
       setSelectedId(null)
 
       alert('도서가 삭제되었습니다.')
@@ -260,7 +260,7 @@ function App() {
   })
 
   const selectedBook = books.find((book) => {
-    return book.id === selectedId
+    return String(book.id) === String(selectedId)
   })
 
   return (

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 
-const API_URL = 'http://localhost:3000/books'
+const API_URL = 'http://localhost:8080/books'
 
 const formatDate = (date) => (date ? new Date(date).toLocaleString('ko-KR') : '날짜 정보 없음')
 
