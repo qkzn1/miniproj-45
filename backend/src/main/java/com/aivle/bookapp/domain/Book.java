@@ -9,7 +9,7 @@ import jakarta.validation.constraints.PositiveOrZero;
 import lombok.*;
 
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 
 @Entity
 @Table(name = "book")
@@ -88,7 +88,7 @@ public class Book {
             coverImageUrl = "";
         }
 
-        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
+        LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Seoul"));
 
         createdAt = now;
         updatedAt = now;
@@ -96,6 +96,6 @@ public class Book {
 
     @PreUpdate
     public void preUpdate() {
-        updatedAt = LocalDateTime.now(ZoneOffset.UTC);
+        updatedAt = LocalDateTime.now(ZoneId.of("Asia/Seoul"));
     }
 }
