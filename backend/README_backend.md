@@ -24,7 +24,7 @@ BookApp은 도서 정보를 등록·조회·수정·삭제하는 서비스를 �
   H2 Console     활성화 여부 확인 필요
 
 ※ 실제 Java 및 Spring Boot 버전, H2 접속 정보 등은 `build.gradle`,
-`application.yml`의 확정된 설정을 기준으로 추가합니다.
+`application.yaml`의 확정된 설정을 기준으로 추가합니다.
 
 ## 3. Backend 프로젝트 구조
 
@@ -43,7 +43,7 @@ bookapp/
         │       ├── config/WebConfig.java
         │       └── BookappApplication.java
         └── resources/
-            └── application.yml
+            └── application.yaml
 ```
 
 ※ 현재 공유된 구조를 기준으로 작성했으며, 실제 저장소의 파일명과 위치가
@@ -51,41 +51,79 @@ bookapp/
 
 ## 4. 담당 영역 및 진행 상황
 
+| 담당자 | 담당 파일 / 영역 | 주요 작업 | 진행 상황 |
+|---|---|---|---|
+| 윤인성 | `build.gradle`, `domain/Book.java`, `repository/BookRepository.java` | 빌드 및 의존성, 도서 Entity·Repository 구성, Repository CRUD 테스트 | 구현 및 테스트 완료 기록 |
+| 박다인 | `service/BookService.java` | 도서 조회·등록·수정·삭제 비즈니스 로직 | 구현 완료, Controller 및 통합 테스트 연계 |
+| 최신건 | `controller/BookController.java` | REST API 엔드포인트 및 HTTP 응답 연결 | DAY 1 골격 작성 후 DAY 2 CRUD 구현 |
+| 진수환 | Frontend 영역 (`App.jsx`, `BookDetail.jsx`) | React 화면과 Backend API 연동, ID 타입 및 응답 호환성 수정, CRUD 통합 테스트 | API 연동 및 CRUD 통합 테스트 완료 기록 |
+| 본인(통합·검증 담당) | `resources/application.yaml`, `config/WebConfig.java`, 테스트 및 문서 | 서버·DB 환경설정 및 CORS 검토, Postman 테스트 준비·수행, 풀스택 통합 확인, 오류 추적, README 정리 | 설정 및 테스트 항목 점검, 검증 진행 |
 
-  --------------------------------------------------------------------------------------------
-  구분              담당 파일 / 영역                   주요 작업             진행 상황
-  ----------------- ---------------------------------- --------------------- -----------------
-  윤인성            `build.gradle`,                    빌드 및 의존성, 도서  구현 및 검토
-                    `domain/Book.java`,                Entity, Repository    
-                    `repository/BookRepository.java`   구성                  
+### 담당자별 작업 상세
 
-  박다인            `service/BookService.java`         도서                  작업 진행 중
-                                                       조회·등록·수정·삭제   
-                                                       비즈니스 로직         
+#### 윤인성 — Domain / Repository
 
-  최신건            `controller/BookController.java`   REST API 엔드포인트   작업 진행 중
-                                                       및 HTTP 응답 연결     
+- `BookRepository`가 `JpaRepository<Book, Long>`을 상속하도록 구성
+- 검색·필터링·정렬·페이지네이션은 Frontend에서 처리하기로 한 팀 합의에 따라 별도 쿼리 메서드 생략
+- `@DataJpaTest` 기반 Repository 독립 테스트 구성
+- H2 테스트 DB에서 Entity 필드 및 제약 조건, 등록·조회·수정·삭제 검증
+- ID 자동 생성, `likes`, `liked`, `coverImageUrl` 기본값과 `createdAt`, `updatedAt` 자동 생성 확인
+- 수정 시 변경하지 않은 작가 정보가 유지되는지 확인
+- `BookRepositoryTest` 실행 결과 `BUILD SUCCESSFUL` 기록
+- 관련 이슈: [#58 BookRepository 주석 처리 및 테스트 공유](https://github.com/qkzn1/miniproj-45/issues/58)
 
-  김서현            `resources/application.yml`,       서버·DB 환경설정      검증 및 테스트
-                    `config/WebConfig.java`            검증, CORS 설정 검증, 진행
-                                                       Postman API 테스트,   
-                                                       풀스택 통합 테스트 및 
-                                                       오류 추적             
+#### 박다인 — Service
 
-  진수환            Frontend 영역                      기존 React 화면 및    별도 담당 영역
-                                                       Backend API 연동      
-  --------------------------------------------------------------------------------------------
+- `findAll()` 전체 도서 조회 및 `getBookById(Long id)` 상세 조회 구현
+- 존재하지 않는 ID 요청 시 `BookNotFoundException` 발생 처리
+- `createBook(Book book)` 신규 등록 및 ID 자동 생성 처리
+- `updateBook(Long id, Book changes)` 부분 수정 구현: 전달된 필드만 변경하고 나머지 기존 값 유지
+- `deleteBook(Long id)` 삭제 및 대상 도서 존재 여부 확인
+- Postman에서 목록·상세 조회 `200 OK` 확인 기록
+- POST, PATCH, DELETE는 Controller 연동 후 추가 검증 대상으로 기록
+- 관련 이슈: [#57 BookService CRUD 비즈니스 로직 구현](https://github.com/qkzn1/miniproj-45/issues/57)
+
+#### 최신건 — Controller
+
+- DAY 1에 API-01~API-05 엔드포인트와 메서드 골격 작성
+- DAY 2에 `GET /books`, `GET /books/{id}`, `POST /books`, `PATCH /books/{id}`, `DELETE /books/{id}` 구현
+- POST 요청에 `@Valid` 적용, PATCH는 부분 수정 요청 특성상 `@Valid` 미적용
+- 응답 코드 기준: GET `200`, POST `201`, PATCH `200`, DELETE `204`
+- 관련 이슈: [#45 DAY 1 BookController](https://github.com/qkzn1/miniproj-45/issues/45), [#59 DAY 2 BookController 구현](https://github.com/qkzn1/miniproj-45/issues/59)
+
+#### 진수환 — Frontend / Backend API 연동
+
+- `App.jsx`, `BookDetail.jsx`의 API 주소를 `http://localhost:3000/books`에서 `http://localhost:8080/books`로 변경
+- React(`5173`)와 Spring Boot(`8080`) 사이 CORS 통과 확인
+- Backend `Long` ID와 Frontend 문자열 ID의 비교 문제를 `String(...)` 변환으로 해결
+- 목록 갱신, 삭제 후 목록 반영, 선택 도서 조회의 ID 비교 수정
+- DELETE `204 No Content` 응답에서 `response.json()`을 호출하지 않고 `response.ok`로 처리
+- 상세 화면의 `createdAt`, `updatedAt` 날짜 및 필드 표시 호환성 확인
+- Postman `BookApp` 컬렉션에 GET, POST 정상/제목 누락, PATCH, DELETE 요청 구성
+- 후속 이슈에서 Frontend에서 목록·상세 조회, 등록·수정·좋아요·삭제의 CRUD 통합 테스트 완료 기록
+- 관련 이슈: [#60 API 연동 및 호환성 수정](https://github.com/qkzn1/miniproj-45/issues/60), [#61 API 연동 및 CRUD 통합 테스트 완료](https://github.com/qkzn1/miniproj-45/issues/61)
+
+#### 본인 — 통합·검증 및 문서 관리
+
+- Backend 통합·검증 담당으로 `application.yaml`의 서버·DB 설정과 `WebConfig.java`의 CORS 설정 확인
+- Backend 실행 환경, H2 연결, JPA 설정 및 Frontend 개발 Origin 허용 여부 점검
+- Postman으로 API 요청 URL, HTTP Method, Request Body, 응답 코드 및 JSON 구조를 확인하는 테스트 절차 정리
+- GET·POST·PATCH·DELETE와 잘못된 입력 및 존재하지 않는 ID에 대한 예외 테스트 항목 구성
+- Frontend와 Backend의 API 주소·포트 일치, CORS, CRUD 화면 반영 여부를 확인하는 통합 테스트 항목 정리
+- Controller → Service → Repository → DB 및 환경설정 중 오류 발생 계층을 추적할 수 있도록 테스트 결과·오류 기록 양식 작성
+- Backend README 작성 및 팀 작업 내역·검증 기준 업데이트, Git 브랜치 커밋 및 통합 반영
+- 실제 테스트 결과가 확인되지 않은 항목은 완료로 표시하지 않고 진행 상태로 관리
 
 
 ## 5. 서버 및 데이터베이스 설정 기준
 
   항목           목표 설정                   확인 파일
   -------------- --------------------------- -------------------
-  Backend Port   `8080`                      `application.yml`
-  Database       H2                          `application.yml`
-  H2 Console     활성화                      `application.yml`
-  JPA DDL Auto   `create`                    `application.yml`
-  CORS           Frontend 개발 Origin 허용   `WebConfig.java`
+  Backend Port   `8080`                      `application.yaml`
+  Database       H2                          `application.yaml`
+  H2 Console     활성화                      `application.yaml`
+  JPA DDL Auto   `create`                    `application.yaml`
+  CORS           `http://localhost:5173` 허용   `WebConfig.java`
 
 ### 실행 방법
 
@@ -167,11 +205,32 @@ Backend 구현과 팀 합의에 따라 확정합니다.
   API-02 상세 조회           `200 OK` 및 단일 객체 반환             미기록      대기
   API-03 신규 등록           `201 Created` 및 생성 객체 반환        미기록      대기
   API-04 부분 수정           `200 OK` 및 수정 객체 반환             미기록      대기
-  API-05 삭제                `204 No Content`                       미기록      대기
+  API-05 삭제                `204 No Content`                    미기록      대기
   예외 테스트                입력 오류 `400`, 미존재 ID `404`       미기록      대기
   풀스택 통합 테스트         React와 Backend 간 CRUD 연동           미기록      대기
 
-## 10. 오류 기록 양식
+## 10. GitHub 작업 이슈 및 진행 현황
+
+| 담당자 | 이슈 | 핵심 내용 |
+|---|---|---|
+| 진수환 | [#61](https://github.com/qkzn1/miniproj-45/issues/61) | Frontend(`5173`)와 Backend(`8080`) 연동 및 CRUD 통합 테스트 완료 기록 |
+| 진수환 | [#60](https://github.com/qkzn1/miniproj-45/issues/60) | API 주소·ID 타입·DELETE 응답 호환성 수정, Postman 요청 구성 |
+| 최신건 | [#59](https://github.com/qkzn1/miniproj-45/issues/59) | DAY 2 BookController CRUD 구현 |
+| 최신건 | [#45](https://github.com/qkzn1/miniproj-45/issues/45) | DAY 1 BookController 엔드포인트 골격 및 API 매핑 |
+| 윤인성 | [#58](https://github.com/qkzn1/miniproj-45/issues/58) | Repository CRUD 테스트 및 기본값·날짜 검증 |
+| 박다인 | [#57](https://github.com/qkzn1/miniproj-45/issues/57) | BookService CRUD 비즈니스 로직 구현 |
+
+### 통합 관점에서 확인할 사항
+
+- Frontend API Base URL은 `http://localhost:8080/books`로 Backend 포트와 일치해야 합니다.
+- Frontend 개발 Origin은 `http://localhost:5173`이며, 실제 CORS 허용 설정과 브라우저 요청으로 확인합니다.
+- Backend ID는 `Long`, Frontend에서 문자열로 다루는 ID는 비교 시 문자열 변환을 적용합니다.
+- DELETE 응답은 `204 No Content`이므로 응답 본문 JSON 파싱을 시도하지 않습니다.
+- POST의 필수값 누락 `400`, 미존재 ID `404`는 API 기대 기준과 실제 예외 응답을 별도로 검증합니다.
+- 각 이슈의 완료 기록과 본인의 테스트 수행 여부를 혼동하지 않으며, 본인이 직접 확인한 결과만 테스트 결과표에 완료로 반영합니다.
+
+
+## 11. 오류 기록 양식
 
   -----------------------------------------------------------------------
   항목                                기록 내용
