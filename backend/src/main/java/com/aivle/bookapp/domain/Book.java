@@ -42,7 +42,7 @@ public class Book {
     private String author;
 
     // [조별 합의] 도서 장르는 필수 입력값
-    @NotBlank(message = "장르를 입력해주세요.")
+    @NotBlank(message = "장르를 선택해주세요.")
 
     // [조별 합의] ERD의 VARCHAR(30) 제약 반영
     @Size(max = 30, message = "장르는 30자 이하여야 합니다.")
