@@ -8,7 +8,19 @@ import AiCover from './components/AiCover'
 
 const API_URL = 'http://localhost:8080/books'
 const BOOKS_PER_PAGE = 8
-
+const getErrorMessage = async (response, fallbackMessage) => {
+  try {
+    const contentType = response.headers.get('content-type') || ''
+    if (contentType.includes('application/json')) {
+      const errorData = await response.json()
+      return errorData.message || errorData.error || fallbackMessage
+    }
+    const text = await response.text()
+    return text || fallbackMessage
+  } catch {
+    return fallbackMessage
+  }
+}
 function App() {
   const [books, setBooks] = useState([])
   const [loading, setLoading] = useState(true)
@@ -88,8 +100,12 @@ function App() {
       })
 
       if (!response.ok) {
-        throw new Error('도서 등록 실패')
-      }
+  const message = await getErrorMessage(
+    response,
+    `도서 등록에 실패했습니다. (${response.status})`
+  )
+  throw new Error(message)
+}
 
       const data = await response.json()
       setBooks([...books, data])
@@ -98,7 +114,7 @@ function App() {
       alert('도서가 등록되었습니다.')
     } catch (error) {
       console.log('도서 등록 오류:', error)
-      alert('도서 등록에 실패했습니다. 서버 연결을 확인해주세요.')
+     alert(error.message || '도서 등록에 실패했습니다. 서버 연결을 확인해주세요.')
     }
   }
 
@@ -119,7 +135,11 @@ function App() {
       })
 
       if (!response.ok) {
-        throw new Error('도서 수정 요청 실패')
+        const message = await getErrorMessage(
+          response,
+          `도서 수정에 실패했습니다. (${response.status})`
+        )
+        throw new Error(message)
       }
 
       const data = await response.json()
@@ -132,7 +152,7 @@ function App() {
       alert('도서 정보가 수정되었습니다.')
     } catch (error) {
       console.log('도서 수정 오류:', error)
-      alert('도서 수정에 실패했습니다. 다시 시도해 주세요.')
+      alert(error.message || '도서 수정에 실패했습니다. 다시 시도해 주세요.')
     }
   }
 
@@ -150,7 +170,11 @@ function App() {
       })
 
       if (!response.ok) {
-        throw new Error('도서 삭제 요청 실패')
+        const message = await getErrorMessage(
+          response,
+          `도서 삭제에 실패했습니다. (${response.status})`
+        )
+        throw new Error(message)
       }
 
       setBooks((prevBooks) => prevBooks.filter((book) => String(book.id) !== String(id)))
@@ -159,7 +183,7 @@ function App() {
       alert('도서가 삭제되었습니다.')
     } catch (error) {
       console.log('도서 삭제 오류:', error)
-      alert('도서 삭제에 실패했습니다. 다시 시도해 주세요.')
+     alert(error.message || '도서 삭제에 실패했습니다. 다시 시도해 주세요.')
     }
   }
 
@@ -177,7 +201,11 @@ function App() {
       })
 
       if (!response.ok) {
-        throw new Error('표지 저장 요청 실패')
+        const message = await getErrorMessage(
+          response,
+          `표지 저장에 실패했습니다. (${response.status})`
+        )
+        throw new Error(message)
       }
 
       const data = await response.json()
@@ -189,7 +217,7 @@ function App() {
       alert('AI 표지가 저장되었습니다.')
     } catch (error) {
       console.log('표지 저장 오류:', error)
-      alert('표지 저장에 실패했습니다. 서버 연결을 확인해주세요.')
+     alert(error.message || '표지 저장에 실패했습니다. 서버 연결을 확인해주세요.')
     }
   }
 
@@ -217,7 +245,13 @@ function App() {
           liked: newLiked
         })
       })
-
+if (!response.ok) {
+        const message = await getErrorMessage(
+          response,
+          `좋아요 변경에 실패했습니다. (${response.status})`
+        )
+        throw new Error(message)
+      }
       const data = await response.json()
 
       const newBooks = books.map((item) => {
