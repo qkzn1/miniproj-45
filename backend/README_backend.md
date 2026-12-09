@@ -1,260 +1,259 @@
-# BookApp Backend
+# Bookworm Backend — AI 표지 생성 도서 관리 시스템
 
-## 1. 프로젝트 개요
+> KT AIVLE School 10기 | AI 04-06반 12조 | 미니프로젝트 5차
 
-BookApp은 도서 정보를 등록·조회·수정·삭제하는 서비스를 위한 백엔드
-프로젝트입니다.
+## 1. 프로젝트 소개
 
-이 문서는 **Backend 개발 및 통합 진행 상황**을 정리합니다. 프론트엔드
-자체 구현은 범위에서 제외하고, Backend 실행 환경과 API, 데이터베이스,
-예외 처리 및 통합 테스트를 중심으로 관리합니다.
+4차 미니프로젝트에서 구현한 React 기반 도서 관리 서비스의 json-server를 Spring Boot 기반 REST API 서버로 전환한 프로젝트입니다.
+Spring Data JPA와 H2 Database를 활용하여 도서 CRUD, 입력값 검증, 트랜잭션, 공통 예외 처리 및 AI 표지 저장 기능을 제공합니다.
 
-## 2. 개발 환경
+## 2. 기술 스택
 
-  구분           기술 / 설정
-  -------------- -----------------------
-  Language       Java
-  Framework      Spring Boot
-  Build Tool     Gradle
-  ORM            Spring Data JPA
-  Database       H2
-  API Test       Postman
-  Backend Port   `8080`
-  JPA DDL 설정   `create`
-  H2 Console     활성화 여부 확인 필요
+| 구분 | 기술 |
+|---|---|
+| Language | Java 17 |
+| Framework | Spring Boot 4.2.0, Spring MVC |
+| Build | Gradle |
+| ORM | Spring Data JPA, Hibernate |
+| Database | H2 (In-memory) |
+| Validation | Jakarta Bean Validation |
+| Test | JUnit 5, Postman |
+| Frontend | React, Vite |
+| AI | OpenAI Image API (Frontend에서 호출하는 기존 구조) |
+| Collaboration | Git, GitHub |
 
-※ 실제 Java 및 Spring Boot 버전, H2 접속 정보 등은 `build.gradle`,
-`application.yaml`의 확정된 설정을 기준으로 추가합니다.
+## 3. 프로젝트 구조
 
-## 3. Backend 프로젝트 구조
-
-``` text
-bookapp/
+```text
+backend/
 ├── build.gradle
-├── README.md
+├── gradlew / gradlew.bat
+├── README_backend.md
 └── src/
-    └── main/
-        ├── java/
-        │   └── com/aivle/bookapp/
-        │       ├── domain/Book.java
-        │       ├── repository/BookRepository.java
-        │       ├── service/BookService.java
-        │       ├── controller/BookController.java
-        │       ├── config/WebConfig.java
-        │       └── BookappApplication.java
-        └── resources/
-            └── application.yaml
+    ├── main/
+    │   ├── java/com/aivle/bookapp/
+    │   │   ├── BookappApplication.java
+    │   │   ├── config/WebConfig.java
+    │   │   ├── controller/BookController.java
+    │   │   ├── domain/Book.java
+    │   │   ├── repository/BookRepository.java
+    │   │   ├── service/BookService.java
+    │   │   └── exception/
+    │   │       ├── BookNotFoundException.java
+    │   │       └── GlobalExceptionHandler.java
+    │   └── resources/application.yaml
+    └── test/java/com/aivle/bookapp/
+        ├── BookappApplicationTests.java
+        ├── domain/BookValidationTest.java
+        └── repository/BookRepositoryTest.java
 ```
 
-※ 현재 공유된 구조를 기준으로 작성했으며, 실제 저장소의 파일명과 위치가
-변경되면 갱신합니다.
+**처리 흐름:** React → Controller → Service → Repository → H2 Database
 
-## 4. 담당 영역 및 진행 상황
+## 4. 실행 방법
 
-| 담당자 | 담당 파일 / 영역 | 주요 작업 | 진행 상황 |
-|---|---|---|---|
-| 윤인성 | `build.gradle`, `domain/Book.java`, `repository/BookRepository.java` | 빌드 및 의존성, 도서 Entity·Repository 구성, Repository CRUD 테스트 | 구현 및 테스트 완료 기록 |
-| 박다인 | `service/BookService.java` | 도서 조회·등록·수정·삭제 비즈니스 로직 | 구현 완료, Controller 및 통합 테스트 연계 |
-| 최신건 | `controller/BookController.java` | REST API 엔드포인트 및 HTTP 응답 연결 | DAY 1 골격 작성 후 DAY 2 CRUD 구현 |
-| 진수환 | Frontend 영역 (`App.jsx`, `BookDetail.jsx`) | React 화면과 Backend API 연동, ID 타입 및 응답 호환성 수정, CRUD 통합 테스트 | API 연동 및 CRUD 통합 테스트 완료 기록 |
-| 본인(통합·검증 담당) | `resources/application.yaml`, `config/WebConfig.java`, 테스트 및 문서 | 서버·DB 환경설정 및 CORS 검토, Postman 테스트 준비·수행, 풀스택 통합 확인, 오류 추적, README 정리 | 설정 및 테스트 항목 점검, 검증 진행 |
+### Backend (Windows / Git Bash)
 
-### 담당자별 작업 상세
+프로젝트 최상위 폴더에서 실행합니다.
 
-#### 윤인성 — Domain / Repository
-
-- `BookRepository`가 `JpaRepository<Book, Long>`을 상속하도록 구성
-- 검색·필터링·정렬·페이지네이션은 Frontend에서 처리하기로 한 팀 합의에 따라 별도 쿼리 메서드 생략
-- `@DataJpaTest` 기반 Repository 독립 테스트 구성
-- H2 테스트 DB에서 Entity 필드 및 제약 조건, 등록·조회·수정·삭제 검증
-- ID 자동 생성, `likes`, `liked`, `coverImageUrl` 기본값과 `createdAt`, `updatedAt` 자동 생성 확인
-- 수정 시 변경하지 않은 작가 정보가 유지되는지 확인
-- `BookRepositoryTest` 실행 결과 `BUILD SUCCESSFUL` 기록
-- 관련 이슈: [#58 BookRepository 주석 처리 및 테스트 공유](https://github.com/qkzn1/miniproj-45/issues/58)
-
-#### 박다인 — Service
-
-- `findAll()` 전체 도서 조회 및 `getBookById(Long id)` 상세 조회 구현
-- 존재하지 않는 ID 요청 시 `BookNotFoundException` 발생 처리
-- `createBook(Book book)` 신규 등록 및 ID 자동 생성 처리
-- `updateBook(Long id, Book changes)` 부분 수정 구현: 전달된 필드만 변경하고 나머지 기존 값 유지
-- `deleteBook(Long id)` 삭제 및 대상 도서 존재 여부 확인
-- Postman에서 목록·상세 조회 `200 OK` 확인 기록
-- POST, PATCH, DELETE는 Controller 연동 후 추가 검증 대상으로 기록
-- 관련 이슈: [#57 BookService CRUD 비즈니스 로직 구현](https://github.com/qkzn1/miniproj-45/issues/57)
-
-#### 최신건 — Controller
-
-- DAY 1에 API-01~API-05 엔드포인트와 메서드 골격 작성
-- DAY 2에 `GET /books`, `GET /books/{id}`, `POST /books`, `PATCH /books/{id}`, `DELETE /books/{id}` 구현
-- POST 요청에 `@Valid` 적용, PATCH는 부분 수정 요청 특성상 `@Valid` 미적용
-- 응답 코드 기준: GET `200`, POST `201`, PATCH `200`, DELETE `204`
-- 관련 이슈: [#45 DAY 1 BookController](https://github.com/qkzn1/miniproj-45/issues/45), [#59 DAY 2 BookController 구현](https://github.com/qkzn1/miniproj-45/issues/59)
-
-#### 진수환 — Frontend / Backend API 연동
-
-- `App.jsx`, `BookDetail.jsx`의 API 주소를 `http://localhost:3000/books`에서 `http://localhost:8080/books`로 변경
-- React(`5173`)와 Spring Boot(`8080`) 사이 CORS 통과 확인
-- Backend `Long` ID와 Frontend 문자열 ID의 비교 문제를 `String(...)` 변환으로 해결
-- 목록 갱신, 삭제 후 목록 반영, 선택 도서 조회의 ID 비교 수정
-- DELETE `204 No Content` 응답에서 `response.json()`을 호출하지 않고 `response.ok`로 처리
-- 상세 화면의 `createdAt`, `updatedAt` 날짜 및 필드 표시 호환성 확인
-- Postman `BookApp` 컬렉션에 GET, POST 정상/제목 누락, PATCH, DELETE 요청 구성
-- 후속 이슈에서 Frontend에서 목록·상세 조회, 등록·수정·좋아요·삭제의 CRUD 통합 테스트 완료 기록
-- 관련 이슈: [#60 API 연동 및 호환성 수정](https://github.com/qkzn1/miniproj-45/issues/60), [#61 API 연동 및 CRUD 통합 테스트 완료](https://github.com/qkzn1/miniproj-45/issues/61)
-
-#### 본인 — 통합·검증 및 문서 관리
-
-- Backend 통합·검증 담당으로 `application.yaml`의 서버·DB 설정과 `WebConfig.java`의 CORS 설정 확인
-- Backend 실행 환경, H2 연결, JPA 설정 및 Frontend 개발 Origin 허용 여부 점검
-- Postman으로 API 요청 URL, HTTP Method, Request Body, 응답 코드 및 JSON 구조를 확인하는 테스트 절차 정리
-- GET·POST·PATCH·DELETE와 잘못된 입력 및 존재하지 않는 ID에 대한 예외 테스트 항목 구성
-- Frontend와 Backend의 API 주소·포트 일치, CORS, CRUD 화면 반영 여부를 확인하는 통합 테스트 항목 정리
-- Controller → Service → Repository → DB 및 환경설정 중 오류 발생 계층을 추적할 수 있도록 테스트 결과·오류 기록 양식 작성
-- Backend README 작성 및 팀 작업 내역·검증 기준 업데이트, Git 브랜치 커밋 및 통합 반영
-- 실제 테스트 결과가 확인되지 않은 항목은 완료로 표시하지 않고 진행 상태로 관리
-
-
-## 5. 서버 및 데이터베이스 설정 기준
-
-  항목           목표 설정                   확인 파일
-  -------------- --------------------------- -------------------
-  Backend Port   `8080`                      `application.yaml`
-  Database       H2                          `application.yaml`
-  H2 Console     활성화                      `application.yaml`
-  JPA DDL Auto   `create`                    `application.yaml`
-  CORS           `http://localhost:5173` 허용   `WebConfig.java`
-
-### 실행 방법
-
-Windows 환경에서 Backend 프로젝트 디렉터리(`bookapp`)로 이동한 뒤
-실행합니다.
-
-``` bash
-gradlew.bat bootRun
+```bash
+cd backend
+./gradlew bootRun
 ```
 
-서버 기본 주소: `http://localhost:8080`
+Windows CMD에서는 `gradlew.bat bootRun`을 실행하거나 IntelliJ에서 `BookappApplication.java`를 실행합니다.
 
-H2 Console 주소(활성화 및 경로 설정 확인 후 사용):
-`http://localhost:8080/h2-console`
+### Frontend
 
-> H2 JDBC URL, 사용자명, 비밀번호 및 허용 Origin은 실제 설정 파일과 팀의
-> 확정값을 확인한 뒤 기록합니다. `ddl-auto: create`는 실행 시 스키마를
-> 새로 생성하므로 기존 데이터가 유지되지 않을 수 있습니다.
+별도 터미널에서 프로젝트 최상위 폴더로 이동하여 실행합니다.
 
-## 6. API 목록 및 검증 기준
+```bash
+npm install
+npm run dev
+```
 
-  API      Method   Endpoint        기능                  기대 상태 코드
-  -------- -------- --------------- --------------------- ------------------
-  API-01   GET      `/books`        전체 도서 목록 조회   `200 OK`
-  API-02   GET      `/books/{id}`   도서 상세 조회        `200 OK`
-  API-03   POST     `/books`        신규 도서 등록        `201 Created`
-  API-04   PATCH    `/books/{id}`   도서 부분 수정        `200 OK`
-  API-05   DELETE   `/books/{id}`   도서 삭제             `204 No Content`
+| 항목 | 주소 / 설정 |
+|---|---|
+| Backend | http://localhost:8080 |
+| API Base URL | http://localhost:8080/books |
+| Frontend | http://localhost:5173 |
+| H2 Console | http://localhost:8080/h2-console |
+| JDBC URL | jdbc:h2:mem:bookdb |
+| User / Password | sa / 빈 값 |
+| JPA ddl-auto | create |
 
-### 공통 오류 검증 기준
+- `WebConfig.java`에서 `http://localhost:5173`의 CORS 요청을 허용합니다.
+- 기존 json-server는 실행하지 않습니다.
+- H2 메모리 DB는 서버 재시작 시 데이터가 초기화됩니다.
 
-  상황                              기대 상태 코드
-  --------------------------------- -----------------------------
-  필수 입력값 누락 또는 검증 실패   `400 Bad Request`
-  존재하지 않는 도서 조회           `404 Not Found`
-  존재하지 않는 도서 수정           `404 Not Found`
-  존재하지 않는 도서 삭제           `404 Not Found`
-  예상하지 못한 서버 내부 오류      `500 Internal Server Error`
+## 5. 데이터 모델
 
-※ 위 내용은 API 검증 기준이며, 실제 예외 처리 구현 및 응답 형식은
-Backend 구현과 팀 합의에 따라 확정합니다.
-
-## 7. Postman 테스트 체크리스트
-
--   [ ] Local Backend Environment에 `base_url` 등록
-    (`http://localhost:8080`)
--   [ ] API-01 전체 목록 조회: 정상 응답 및 빈 배열 확인
--   [ ] API-02 상세 조회: 존재하는 ID와 존재하지 않는 ID 확인
--   [ ] API-03 신규 등록: Request Body, `201` 상태 코드, 생성된 객체
-    확인
--   [ ] API-04 부분 수정: 전달한 필드만 변경되는지 확인
--   [ ] API-05 삭제: `204` 응답 및 삭제 후 재조회 확인
--   [ ] 잘못된 입력값에 대한 `400` 응답 확인
--   [ ] 존재하지 않는 ID에 대한 `404` 응답 확인
--   [ ] 서버 로그와 응답을 대조하여 오류 발생 위치 확인
-
-## 8. 풀스택 통합 테스트 체크리스트
-
--   [ ] Frontend API 주소가 `http://localhost:8080/books`를 사용하도록
-    연결
--   [ ] 목록 및 상세 조회 데이터가 React 화면에 표시되는지 확인
--   [ ] 신규 도서 등록 후 목록에 반영되는지 확인
--   [ ] 도서 수정 및 좋아요 변경 결과가 화면에 반영되는지 확인
--   [ ] 도서 삭제 후 목록에서 제거되는지 확인
--   [ ] 브라우저 개발자 도구에서 CORS 오류 여부 확인
--   [ ] 기존 검색·정렬·필터 등 확장 기능이 유지되는지 확인
--   [ ] 오류 발생 시 재현 방법, 기대 결과, 실제 결과 및 로그 기록
-
-## 9. 테스트 결과 기록
-
-테스트 실행 후 실제 결과를 기록합니다. 실행 전에는 완료로 표시하지
-않습니다.
-
-  테스트 항목                기대 결과                              실제 결과   상태 / 비고
-  -------------------------- -------------------------------------- ----------- -------------
-  Backend 실행 및 환경설정   서버 `8080` 실행, H2 연결              미기록      대기
-  CORS 검증                  허용된 Frontend Origin에서 요청 성공   미기록      대기
-  API-01 목록 조회           `200 OK` 및 배열 반환                  미기록      대기
-  API-02 상세 조회           `200 OK` 및 단일 객체 반환             미기록      대기
-  API-03 신규 등록           `201 Created` 및 생성 객체 반환        미기록      대기
-  API-04 부분 수정           `200 OK` 및 수정 객체 반환             미기록      대기
-  API-05 삭제                `204 No Content`                    미기록      대기
-  예외 테스트                입력 오류 `400`, 미존재 ID `404`       미기록      대기
-  풀스택 통합 테스트         React와 Backend 간 CRUD 연동           미기록      대기
-
-## 10. GitHub 작업 이슈 및 진행 현황
-
-| 담당자 | 이슈 | 핵심 내용 |
+| 필드 | Java 타입 | 설명 |
 |---|---|---|
-| 진수환 | [#61](https://github.com/qkzn1/miniproj-45/issues/61) | Frontend(`5173`)와 Backend(`8080`) 연동 및 CRUD 통합 테스트 완료 기록 |
-| 진수환 | [#60](https://github.com/qkzn1/miniproj-45/issues/60) | API 주소·ID 타입·DELETE 응답 호환성 수정, Postman 요청 구성 |
-| 최신건 | [#59](https://github.com/qkzn1/miniproj-45/issues/59) | DAY 2 BookController CRUD 구현 |
-| 최신건 | [#45](https://github.com/qkzn1/miniproj-45/issues/45) | DAY 1 BookController 엔드포인트 골격 및 API 매핑 |
-| 윤인성 | [#58](https://github.com/qkzn1/miniproj-45/issues/58) | Repository CRUD 테스트 및 기본값·날짜 검증 |
-| 박다인 | [#57](https://github.com/qkzn1/miniproj-45/issues/57) | BookService CRUD 비즈니스 로직 구현 |
+| id | Long | 도서 ID, 자동 생성 |
+| title | String | 제목, 필수, 최대 50자 |
+| author | String | 작가, 필수, 최대 30자 |
+| type | String | 장르, 필수, 최대 30자 |
+| content | String | 내용, 필수 |
+| likes | Integer | 좋아요 개수, 기본 0, 음수 불가 |
+| liked | Boolean | 좋아요 상태, 기본 false |
+| coverImageUrl | String | 표지 URL 또는 Data URL, 기본 빈 문자열, TEXT 저장 |
+| createdAt | LocalDateTime | 등록 시간 |
+| updatedAt | LocalDateTime | 수정 시간 |
 
-### 통합 관점에서 확인할 사항
+`@PrePersist`, `@PreUpdate`로 날짜를 서버에서 관리합니다. 기존 코드의 날짜 기준은 KST(Asia/Seoul)이며, 응답의 LocalDateTime 자체에는 시간대 오프셋이 포함되지 않습니다.
 
-- Frontend API Base URL은 `http://localhost:8080/books`로 Backend 포트와 일치해야 합니다.
-- Frontend 개발 Origin은 `http://localhost:5173`이며, 실제 CORS 허용 설정과 브라우저 요청으로 확인합니다.
-- Backend ID는 `Long`, Frontend에서 문자열로 다루는 ID는 비교 시 문자열 변환을 적용합니다.
-- DELETE 응답은 `204 No Content`이므로 응답 본문 JSON 파싱을 시도하지 않습니다.
-- POST의 필수값 누락 `400`, 미존재 ID `404`는 API 기대 기준과 실제 예외 응답을 별도로 검증합니다.
-- 각 이슈의 완료 기록과 본인의 테스트 수행 여부를 혼동하지 않으며, 본인이 직접 확인한 결과만 테스트 결과표에 완료로 반영합니다.
+## 6. REST API
 
+| Method | Endpoint | 기능 | 정상 응답 |
+|---|---|---|---|
+| GET | `/books` | 전체 도서 조회 | 200 OK |
+| GET | `/books/{id}` | 상세 조회 | 200 OK |
+| POST | `/books` | 도서 등록 | 201 Created |
+| PATCH | `/books/{id}` | 도서 부분 수정 | 200 OK |
+| DELETE | `/books/{id}` | 도서 삭제 | 204 No Content |
 
-## 11. 오류 기록 양식
+- 빈 목록은 `200 OK`와 `[]`를 반환합니다.
+- POST, PATCH는 변경 후 도서 객체를 반환합니다.
+- DELETE는 응답 본문을 반환하지 않습니다.
 
-  -----------------------------------------------------------------------
-  항목                                기록 내용
-  ----------------------------------- -----------------------------------
-  발생 일시                           오류가 발생한 날짜 및 시간
+### 등록 요청 예시
 
-  테스트 항목                         관련 API 또는 화면 기능
+`POST /books` — Content-Type: application/json
 
-  요청 정보                           URL, Method, Request Body
+```json
+{
+  "title": "여름 이야기",
+  "author": "김작가",
+  "type": "소설",
+  "content": "여름에 관한 도서입니다."
+}
+```
 
-  기대 결과                           명세서상 기대 상태 코드 및 응답
+### 부분 수정 요청 예시
 
-  실제 결과                           실제 상태 코드 및 응답 본문
+`PATCH /books/1` (실제 등록된 ID 사용)
 
-  오류 로그                           IntelliJ 콘솔 또는 브라우저 Console
+```json
+{
+  "title": "새로운 여름 이야기"
+}
+```
 
-  추정 발생 계층                      Frontend / Controller / Service /
-                                      Repository / DB / 설정
+좋아요 변경 및 AI 표지 저장도 동일한 PATCH API를 사용합니다.
 
-  조치 내용                           수정 사항 및 재검증 결과
-  -----------------------------------------------------------------------
+```json
+{
+  "likes": 1,
+  "liked": true
+}
+```
 
-------------------------------------------------------------------------
+## 7. Service 및 트랜잭션
 
-**문서 관리 원칙** - 구현 완료 여부와 테스트 완료 여부를 구분합니다. -
-API 명세와 실제 구현이 다르면 차이를 기록하고 팀과 조율합니다. -
-환경설정 변경 시 본 문서의 실행 방법과 설정 기준을 함께 갱신합니다. -
+| 메서드 | 트랜잭션 |
+|---|---|
+| findAll(), getBookById() | `@Transactional(readOnly = true)` |
+| createBook(), updateBook(), deleteBook() | `@Transactional` |
+
+- PATCH는 null이 아닌 요청 필드만 반영하여 기존 값을 유지합니다. 명시적 null도 현재는 미전달 값처럼 처리합니다.
+- `likes: 0`, `liked: false`도 유효한 변경값으로 처리합니다.
+- POST는 Controller의 `@Valid`, PATCH는 Service에서 기존 데이터와 병합한 후 `Validator`로 검증합니다.
+- 검증 실패 시 `ConstraintViolationException`을 발생시키며 쓰기 트랜잭션은 롤백되도록 구성합니다.
+- 조회·수정·삭제 대상이 없으면 `BookNotFoundException`을 발생시킵니다.
+
+## 8. 예외 처리
+
+`@RestControllerAdvice`를 적용한 `GlobalExceptionHandler`에서 공통 오류 응답을 생성합니다.
+
+| 상태 코드 | 예외 / 상황 | code |
+|---|---|---|
+| 400 | POST 입력값 검증 실패 (`MethodArgumentNotValidException`) | VALIDATION_FAILED |
+| 400 | PATCH 검증 실패 (`ConstraintViolationException`) | VALIDATION_FAILED |
+| 404 | 존재하지 않는 도서 (`BookNotFoundException`) | BOOK_NOT_FOUND |
+| 500 | 기타 미처리 예외 | INTERNAL_SERVER_ERROR |
+
+### 400 응답 예시
+
+```json
+{
+  "status": 400,
+  "error": "Bad Request",
+  "code": "VALIDATION_FAILED",
+  "message": "입력값 검증에 실패했습니다.",
+  "fieldErrors": {
+    "title": "제목을 입력해주세요."
+  },
+  "path": "/books/1"
+}
+```
+
+### Day3 응답 명세 V1.1 대비 추가 확인 사항
+
+| 상황 | V1.1 목표 메시지 |
+|---|---|
+| 장르 누락 | 장르를 선택해주세요. |
+| POST 빈 객체 `{}` | 도서 정보를 입력해주세요. |
+| 삭제 후 재조회·재삭제 | 이미 삭제 된 도서입니다. ID:2 (ID는 요청값에 따라 변경) |
+| 서버 오류 | 서버 내부 오류가 발생했습니다. 잠시 후 다시 시도해주세요. |
+
+12월 8일 공유 코드에서는 위 메시지 중 일부가 명세와 다릅니다. 삭제 이력 구분 및 메시지 보완 여부를 최종 통합 코드에서 확인해야 합니다. 기타 HTTP 오류(405·415 등)는 현재의 포괄 예외 처리기와 함께 별도 검토합니다.
+
+## 9. AI 표지 저장 연동
+
+1. 기존 Frontend에서 도서 정보를 바탕으로 AI 표지 이미지를 생성합니다.
+2. 생성한 이미지의 Base64 데이터를 Data URL로 변환합니다.
+3. `PATCH /books/{id}`로 `coverImageUrl`을 전달합니다.
+4. Service에서 해당 필드만 변경하고 검증 후 DB에 저장합니다.
+5. GET 재조회로 저장 결과 및 기존 도서 정보 유지 여부를 확인합니다.
+
+```json
+{
+  "coverImageUrl": "data:image/png;base64,<실제 Base64 데이터>"
+}
+```
+
+현재 공유 코드에는 별도 Spring Boot AI 생성 엔드포인트가 없습니다. OpenAI API Key는 GitHub에 커밋하지 않으며, 브라우저 직접 호출 방식은 실습용입니다. 실제 배포 시 서버 측 키 관리 및 호출 구조가 필요합니다.
+
+## 10. 테스트
+
+### 자동화 테스트 (backend 폴더)
+
+```bash
+./gradlew test
+```
+
+- `BookRepositoryTest`: CRUD, 기본값, 기존 필드 유지, 삭제 검증
+- `BookValidationTest`: 필수값, 문자열 길이, 좋아요 개수 검증
+- `BookappApplicationTests`: 애플리케이션 테스트
+
+### Postman 및 통합 테스트
+
+| 테스트 | 기대 결과 | 확인 상태 |
+|---|---|---|
+| Backend 실행 및 H2 연결 | 정상 실행 | 실행 로그 확인 |
+| 등록 및 수정 | 201 / 200 | INSERT·UPDATE 로그 확인 |
+| PATCH 빈 제목 | 400 | Service 예외 발생 확인, 통합 응답 재확인 필요 |
+| 삭제 후 재조회·재삭제 | 404 | 최종 재검증 필요 |
+| PATCH 검증 실패 전후 GET | 기존 데이터 및 updatedAt 유지 | 최종 확인 필요 |
+| AI 표지 PATCH 및 GET | 표지 저장, 기존 정보 유지 | 확인 필요 |
+| React–Backend 연동 | 목록·등록·수정·좋아요·삭제 | 기존 README에 2일차 완료 기록, 4일차 재검증 필요 |
+
+테스트 결과는 최신 통합 코드의 실제 실행 결과에 따라 갱신합니다.
+
+## 11. 팀원별 역할
+
+| 팀원 | 담당 영역 |
+|---|---|
+| 윤인성 | 조장 / Domain, Repository |
+| 박다인 | 서기 / Service, 트랜잭션, PATCH 검증 |
+| 최신건 | PPT 제작 / Controller, API 정의서 |
+| 김서현 | 검토 / Integration, Exception |
+| 진수환 | 발표 / AI, Frontend 연동 |
+
+## 12. 참고 자료
+
+- [GitHub Repository](https://github.com/qkzn1/miniproj-45)
+- Day3_CRUD_응답_명세_V1.1
+
+> 작성 기준: 2026.12.09 초안. 12월 8일 공유 ZIP의 코드와 확인된 회의·테스트 기록을 기준으로 작성했으며, 4일차 변경 코드 및 최종 테스트 결과는 반영 전입니다.
