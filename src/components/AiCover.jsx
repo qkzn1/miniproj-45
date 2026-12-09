@@ -11,7 +11,7 @@ function AiCover({ books, onCoverSave }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  const book = books.find((item) => item.id === bookId)
+  const book = books.find((item) => String(item.id) === String(bookId))
 
   const handleSelect = (id) => {
     setBookId(id)
@@ -179,3 +179,4 @@ function AiCover({ books, onCoverSave }) {
 }
 
 export default AiCover
+//const book = books.find((item) => item.id === bookId)
