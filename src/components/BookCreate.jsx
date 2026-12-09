@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import BookForm from './BookForm'
+import { validateBook } from '../utils/validateBook'
 
 function BookCreate({ onCreate, onCancel }) {
 
@@ -14,23 +15,11 @@ function BookCreate({ onCreate, onCancel }) {
   const handleSubmit = (e) => {
     e.preventDefault()
 
-    if (title.trim() === '' || author.trim() === '' || content.trim() === '') {
-      setError('제목, 작가, 책 내용을 모두 입력해주세요.')
-      return
-    }
-
-    if (title.trim().length > 50) {
-      setError('제목은 50자 이내로 입력해주세요.')
-      return
-    }
-
-    if (author.trim().length > 30) {
-      setError('작가 이름은 30자 이내로 입력해주세요.')
-      return
-    }
-
-    if (type.trim() === '') {
-      setError('장르를 선택해주세요.')
+    // 비어 있거나 길이를 넘은 항목만 골라서 알림
+    const errors = validateBook({ title, author, type, content })
+    if (errors.length > 0) {
+      setError(errors[0])
+      alert(errors.join('\n'))
       return
     }
 

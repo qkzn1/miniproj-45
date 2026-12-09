@@ -13,6 +13,10 @@ const getErrorMessage = async (response, fallbackMessage) => {
     const contentType = response.headers.get('content-type') || ''
     if (contentType.includes('application/json')) {
       const errorData = await response.json()
+      // 서버 400 응답은 필드별 메시지(fieldErrors)를 우선 표시
+      if (errorData.fieldErrors && Object.keys(errorData.fieldErrors).length > 0) {
+        return Object.values(errorData.fieldErrors).join('\n')
+      }
       return errorData.message || errorData.error || fallbackMessage
     }
     const text = await response.text()
