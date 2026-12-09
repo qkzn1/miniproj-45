@@ -2,7 +2,7 @@
 
 > **KT AIVLE School 10기 | AI 04-06반 12조 | 미니프로젝트 4·5차 — Frontend / Backend 통합 프로젝트**
 >
-> React와 Vite 기반 개인 도서 관리 웹 서비스입니다. 도서 CRUD, 검색·장르 필터·좋아요, 다크 모드, AI 표지 생성 기능을 제공하며, 4차에서 구현한 Frontend를 5차에서 Spring Boot REST API 및 H2 데이터베이스와 연동했습니다. 이 문서는 두 단계의 구현 내용, 실행 방법, 역할 분담과 검증 결과를 통합 관리합니다.
+> 도서 CRUD, 검색·필터, 좋아요, 다크 모드 및 AI 표지 생성을 지원하는 개인 서재 관리 서비스입니다. 4차에서 구현한 React Frontend를 5차에서 Spring Boot REST API 및 H2 데이터베이스와 연동했습니다. 본 문서는 두 프로젝트의 구현 내용과 검증 결과를 통합 관리합니다.
 
 | 항목 | 내용 |
 | --- | --- |
@@ -10,9 +10,10 @@
 | 개발 범위 | 4차 Frontend 구현 → 5차 Backend 개발 및 통합 검증 |
 | 최종 정리일 | 2026.12.09 (DAY 4) |
 | 통합 브랜치 | [`miniproj-5`](https://github.com/qkzn1/miniproj-45/tree/miniproj-5) |
-| 최종 검증 기준 | [`364d90a`](https://github.com/qkzn1/miniproj-45/commit/364d90a) (API v1.2 및 AI E2E 기준) |
+| API v1.2 · AI E2E 검증 기준 | [`364d90a`](https://github.com/qkzn1/miniproj-45/commit/364d90a) |
+| 후속 통합 변경 | [`2f2a64f`](https://github.com/qkzn1/miniproj-45/commit/2f2a64f) (필드별 오류 메시지 개선 및 README 이미지 추가 시점) |
 | API 명세 | [v1.2 — 4일차 최종 정의서 #89](https://github.com/qkzn1/miniproj-45/issues/89) |
-| 검증 결과 | 담당 영역 26/26 PASS, 별도 Backend 회귀 및 AI E2E 검증 PASS |
+| 검증 결과 | **담당 영역 26/26 PASS · Backend 회귀 19/19 PASS · AI E2E PASS** |
 
 ## 목차
 
@@ -72,7 +73,7 @@
 
 ## 2. 주요 화면 및 사용자 기능
 
-> 아래 화면은 4차 Frontend 구현 당시의 기존 캡처(`public/cap1.png`~`cap9.png`)입니다. 5차 최종 화면과 달라진 부분은 별도로 표시했으며, 서버 연동 성공의 증빙은 9장 검증 결과 및 관련 Issue를 참고합니다.
+> 기존 UI 캡처는 4차 구현 화면이며, 변경된 등록 화면은 5차 캡처를 함께 제공합니다. 서버 연동 및 테스트 결과는 [9. 테스트 및 주요 구현 결과](#9-테스트-및-주요-구현-결과)를 참고합니다.
 
 ### 2.1 My Library — 도서 목록
 
@@ -84,18 +85,18 @@
 
 `+ New Book` 버튼으로 제목, 작가, 장르, 내용을 입력하고 도서를 등록합니다. Frontend에서 필수값과 길이를 검증하고 Backend의 `POST /books`에 등록을 요청합니다.
 
-5차에서는 장르 초기값을 빈 문자열로 변경하고 `도서 종류를 선택하세요` 안내 옵션을 추가했습니다. 장르를 선택하지 않은 채 등록하면 오류 메시지가 표시됩니다.
+5차에서는 장르 기본값을 제거하고 `도서 종류를 선택하세요` 안내 옵션을 추가했습니다. 장르 미선택 시 등록을 제한하며, 후속 PR #91에서 등록·수정 시 빈 항목별 오류 메시지를 개선했습니다.
+
+![5차 도서 등록 화면](./public/cap11.png)
+
+*5차 등록 화면 — 장르 기본값 제거 및 선택 안내 추가*
 
 <details>
-<summary>4차 등록 화면 (장르 기본값 제거 이전)</summary>
+<summary>4차 등록 화면 (개선 이전) 보기</summary>
 
 ![4차 도서 등록 화면](./public/cap3.png)
 
 </details>
-
-장르 기본값 안내 메세지 추가
-![5차 도서 등록 화면](./public/cap11.png)
-
 
 ### 2.3 도서 상세 조회 및 수정·삭제
 
@@ -169,7 +170,7 @@ miniproj-45/
 ├── package.json
 ├── package-lock.json
 ├── vite.config.js
-├── public/                             # 정적 리소스 및 cap1~cap10.png
+├── public/                             # 정적 리소스 및 README 캡처 이미지
 ├── db.json                             # 4차 json-server용 데이터 (5차 미사용)
 ├── src/
 │   ├── App.jsx                        # REST API 연동 및 화면 상태 관리
@@ -238,17 +239,16 @@ Windows CMD에서는 `gradlew.bat bootRun`을 실행하거나, IntelliJ IDEA에�
 
 서버 실행 후 `http://localhost:8080/books`에 접속해 JSON 응답을 확인합니다. 초기 응답이 `[]`이면 정상이며, 도서를 등록한 뒤 재조회할 수 있습니다.
 
+![5차 Spring Boot REST API 응답 화면](./public/cap12.png)
+
+*5차 Spring Boot 서버 응답 (`localhost:8080/books`)*
+
 <details>
-<summary>4차 json-server 응답 화면 (3000번 포트, 이전 구현 참고)</summary>
+<summary>4차 json-server 응답 화면 (3000번 포트) 보기</summary>
 
 ![4차 JSON 응답 화면](./public/cap10.png)
 
-<summary>5차 json-server 응답 화면</summary>
-
-![5차 JSON 응답 화면](./public/cap12.png)
-
 </details>
-
 
 ### 5.4 Frontend 실행
 
@@ -282,11 +282,7 @@ SELECT * FROM BOOK;
 
 ### 5.5 AI 표지 생성
 
-1. My Library에서 도서를 등록합니다.
-2. AI Integration 메뉴에서 대상 도서를 선택합니다.
-3. 유효한 OpenAI API Key를 입력하고 이미지 품질을 선택합니다.
-4. AI 표지 생성 버튼을 누르면 이미지가 생성·미리보기 표시되고, 저장 PATCH 요청이 이어집니다. 저장 성공 안내 또는 PATCH 응답으로 저장 여부를 확인합니다.
-5. 목록·상세 화면에서 표지를 확인합니다. 다시 생성하기를 실행하면 기존 표지가 새 이미지로 교체됩니다.
+도서를 등록한 후 AI Integration 메뉴에서 대상 도서와 품질을 선택하고 유효한 OpenAI API Key를 입력합니다. 이미지 생성 후 PATCH 응답과 도서 재조회로 저장 여부를 확인합니다. 상세 사용법은 [2.4 AI Integration](#24-ai-integration--ai-도서-표지-생성)을 참고합니다.
 
 ## 6. 데이터 모델
 
@@ -432,7 +428,7 @@ SELECT * FROM BOOK;
 
 - POST 요청이 빈 객체 `{}`이면 필수 필드 4개에 대한 오류를 `fieldErrors`에 포함합니다.
 - 존재하지 않는 ID 또는 삭제된 도서의 재조회·재삭제는 동일한 404 응답으로 처리합니다.
-- 필드별 상세 메시지는 `fieldErrors`에 포함되고 Frontend는 공통 `message`를 우선 표시합니다.
+- Backend는 공통 `message`와 필드별 상세 메시지인 `fieldErrors`를 제공합니다. Frontend 등록·수정 폼의 빈 항목별 안내는 후속 [PR #91](https://github.com/qkzn1/miniproj-45/pull/91)에서 개선되었습니다.
 - 제목·장르 길이 및 좋아요 제약은 최종 Entity 코드에 정의된 추가 검증 규칙입니다.
 
 ## 8. 주요 기술 구현
@@ -482,7 +478,7 @@ return bookRepository.save(book);
 - `App.jsx`: API 주소를 8080으로 전환하고 CRUD·좋아요·표지 저장 결과를 화면에 반영합니다. HTTP 실패 시 공통 응답 메시지를 추출하며, 기능별로 오류 팝업 또는 콘솔 로그로 처리합니다.
 - `WebConfig.java`: `GET`, `POST`, `PATCH`, `DELETE`, `OPTIONS` 및 Frontend 개발 서버의 CORS 요청을 허용합니다.
 - `AiCover.jsx`: 도서 정보를 프롬프트로 구성하고 OpenAI Images API에서 PNG 이미지를 생성합니다. `b64_json`을 `data:image/png;base64,...`로 변환한 뒤 저장 함수에 전달합니다.
-- `BookCreate.jsx`, `BookForm.jsx`: 장르 기본값을 제거하고 미선택 안내 및 검증을 추가했습니다.
+- `BookCreate.jsx`, `BookForm.jsx`: 장르 기본값 제거 및 미선택 안내·검증을 추가했습니다. 등록·수정 폼의 빈 항목별 오류 메시지도 후속 개선했습니다 ([PR #91](https://github.com/qkzn1/miniproj-45/pull/91)).
 
 ## 9. 테스트 및 주요 구현 결과
 
@@ -506,17 +502,25 @@ return bookRepository.save(book);
 
 테스트 보고서: `backend/build/reports/tests/test/index.html`
 
-![테스트 보고서](./public/cap13.png)
+**Backend 전체 회귀 테스트 — 19/19 PASS (100%)**
 
+| 검증 일시 (보고서 생성 기준) | 테스트 클래스 | 전체 | 실패 | 건너뜀 | 성공률 | 보고서 소요 시간 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2026.12.09 15:14:43 | 6개 | 19건 | 0건 | 0건 | 100% | 22.257초 |
 
-| 테스트 클래스 | 검증 범위 |
-| --- | --- |
-| BookappApplicationTests | Spring 애플리케이션 Context 로딩 |
-| BookValidationTest | 도서 필수값·문자열 길이·좋아요 제약 |
-| BookRepositoryTest | JPA CRUD |
-| BookTransactionTest | 정상 수정, 검증 실패 후 데이터 유지, 없는 ID 예외, SQL flush 이후 롤백 |
-| BookCoverServiceTest | 표지 부분 수정, 기존 정보 유지, 날짜, 미전달 표지 유지 |
-| BookCoverRepositoryTest | 대용량 이미지 저장, 재조회·PNG 복원, 이미지 교체 |
+![Backend 전체 회귀 테스트 결과](./public/cap13.png)
+
+| 테스트 클래스 | 검증 범위 | 결과 |
+| --- | --- | --- |
+| BookappApplicationTests | Spring 애플리케이션 Context 로딩 | 1/1 PASS |
+| BookValidationTest | 도서 필수값·문자열 길이·좋아요 제약 | 6/6 PASS |
+| BookRepositoryTest | JPA CRUD | 1/1 PASS |
+| BookTransactionTest | 정상 수정, 검증 실패 후 데이터 유지, 없는 ID 예외, SQL flush 이후 롤백 | 4/4 PASS |
+| BookCoverServiceTest | 표지 부분 수정, 기존 정보 유지, 날짜, 미전달 표지 유지 | 4/4 PASS |
+| BookCoverRepositoryTest | 대용량 이미지 저장, 재조회·PNG 복원, 이미지 교체 | 3/3 PASS |
+| **합계** | | **19/19 PASS** |
+
+> Gradle HTML 보고서(9.9.3)에서 확인한 결과입니다. 담당 영역 검증 26건 및 AI E2E 검증과 범위가 다르므로 합산하지 않습니다. 회귀 테스트만으로 Frontend 동작이나 실제 AI 호출을 검증한 것은 아닙니다.
 
 ### 9.2 DAY 4 담당 영역 검증 결과
 
@@ -533,7 +537,7 @@ return bookRepository.save(book);
 
 ### 9.3 Service 검증 상세
 
-JUnit `@SpringBootTest`와 테스트 전용 H2 DB(`jdbc:h2:mem:book_cover_service_test`)를 이용해 Service 호출 후 DB를 재조회했습니다. 초기 기준 커밋은 `fc3e006`이며 테스트 코드 추가 커밋은 `cd4c9e6`입니다.
+JUnit `@SpringBootTest`와 테스트 전용 H2 DB(`jdbc:h2:mem:book_cover_service_test`)를 이용해 Service 호출 후 DB를 재조회했습니다. 초기 통합 기준은 `fc3e006`, 테스트 코드 추가 커밋은 `cd4c9e6`입니다.
 
 | ID | 실제 검증 결과 | 판정 |
 | --- | --- | --- |
@@ -557,18 +561,18 @@ Domain / Repository 검증에서는 1024 × 1536 PNG를 Data URL로 변환하여
 
 | 검증 항목 | 결과 |
 | --- | --- |
-| 원본 및 저장 Data URL 길이 | 각각 6,297,834자 (약 6.30MB 상당) |
+| 원본 및 저장 Data URL 길이 | 각각 6,297,834자 (ASCII 기준 약 6.30 MB) |
 | 재조회 문자열 비교 | 완전 일치 |
 | Base64 디코딩 후 PNG 복원 | 4,723,359 bytes, 1024 × 1536 |
 | 새 이미지 교체 | 새 이미지 일치, 기존 ID 및 도서 건수 유지 |
 | 신규 테스트 클래스 실행 | BUILD SUCCESSFUL (71초) |
-| Backend 전체 회귀 테스트 | BUILD SUCCESSFUL (43초, 해당 보고서 실행 기준) |
+| 당시 Backend 회귀 테스트 | BUILD SUCCESSFUL (43초, 최초 팀 검증 기준) |
 
 H2 Console에서 확인한 `COVER_IMAGE_URL`의 최대 문자 길이 1,000,000,000은 컬럼의 구조적 설정값입니다. 실제 최대 저장 성능을 측정한 값이 아닙니다. 상세 결과: [#85](https://github.com/qkzn1/miniproj-45/issues/85).
 
 ### 9.5 AI 기능 E2E 최종 검증
 
-최종 통합 브랜치 커밋 `364d90a` 기준으로 Frontend(5173)와 Backend(8080)를 함께 실행하여 다음 흐름을 검증했습니다.
+AI E2E 검증 당시 통합 커밋 `364d90a` 기준으로 Frontend(5173)와 Backend(8080)를 함께 실행하여 다음 흐름을 검증했습니다.
 
 1. 도서 등록 및 장르 미선택 유효성 검사 반영 확인
 2. OpenAI 이미지 생성 요청 200 및 Data URL 변환·미리보기 확인
@@ -583,7 +587,7 @@ H2 Console에서 확인한 `COVER_IMAGE_URL`의 최대 문자 길이 1,000,000,0
 | 팀원 | 프로젝트 역할 | 기술 담당 및 주요 업무 |
 | --- | --- | --- |
 | 윤인성 | 조장 | Domain / Repository, Entity·DB 구조 설계, 데이터 무결성 및 회귀 테스트, 통합 관리 |
-| 박다인 | 서기 | Service, CRUD·PATCH·트랜잭션 로직, SV-01~04 자동화 테스트, 회의록·README·검증 결과 취합, 장르 기본값 개선 |
+| 박다인 | 서기 | Service, CRUD·PATCH·트랜잭션 로직, SV-01~04 및 후속 Backend 전체 회귀 테스트, 회의록·README·검증 결과 취합, 장르 기본값 개선 |
 | 최신건 | PPT 제작 | Controller, REST API 및 상태 코드, API 정의서 작성·개정, Postman 검증 |
 | 김서현 | 검토 담당 | Integration / Exception, 공통 예외 처리, Backend–Frontend 연동 및 CRUD 검증 |
 | 진수환 | 발표 | AI / Frontend, OpenAI 이미지 생성·저장 연동, 화면 표시 및 E2E 검증 |
@@ -610,6 +614,7 @@ H2 Console에서 확인한 `COVER_IMAGE_URL`의 최대 문자 길이 1,000,000,0
 | AI 화면에서 도서 선택 정보 불일치 | Backend 숫자 ID와 select 문자열 ID의 타입 차이 | `String(item.id) === String(bookId)`로 비교하여 도서 선택 및 생성 연동 확인 (#82) |
 | OpenAI 요청 실패 (`Failed to fetch`) | AI 담당 검증 보고서에서 제공된 API Key 미적용으로 원인 기록 | 유효한 제공 API Key 입력 후 generations 및 PATCH 요청 200 확인 (#82) |
 | 도서 등록 화면에서 장르가 로맨스로 자동 지정 | `BookCreate.jsx`의 초기값이 로맨스로 설정됨 | 초기값을 빈 문자열로 변경, `BookForm.jsx`에 안내 옵션 추가 및 장르 미선택 검증. 최종 E2E 확인 ([#86](https://github.com/qkzn1/miniproj-45/issues/86), #90) |
+| 등록·수정 시 빈 항목 안내 개선 필요 | 필수값 오류 안내를 항목별로 구분할 필요 | 빈 항목별 오류 메시지 표시 개선 ([PR #91](https://github.com/qkzn1/miniproj-45/pull/91)) |
 | DB 초기화 후 기존 ID 조회 실패 | H2 인메모리 DB 및 `ddl-auto: create` 설정 | 서버 재실행 시 테스트 도서를 다시 등록하고 실제 생성된 ID 사용. 새로고침 유지와 서버 재시작 영속성을 구분 |
 | Gradle 실행 경로 오류 | 최상위 폴더에는 Backend Gradle Wrapper가 없거나 이미 backend에서 `cd backend` 실행 | `backend` 폴더에서 `./gradlew` 실행. Service와 Repository 테스트 정상 종료 |
 
@@ -640,9 +645,10 @@ H2 Console에서 확인한 `COVER_IMAGE_URL`의 최대 문자 길이 1,000,000,0
 | 장르 기본값 제거 | [#86](https://github.com/qkzn1/miniproj-45/issues/86) |
 | Backend–Frontend 통합 검증 | [#88](https://github.com/qkzn1/miniproj-45/issues/88) |
 | AI E2E 최종 검증 | [#90](https://github.com/qkzn1/miniproj-45/issues/90) |
+| 등록·수정 오류 메시지 개선 | [PR #91](https://github.com/qkzn1/miniproj-45/pull/91) |
 
 ---
 
-**최종 결과:** 4차에서 구현한 도서 관리 Frontend를 5차 Spring Boot 서버와 통합하고, 데이터 검증·트랜잭션·AI 표지 저장 연동을 구현했습니다. DAY 4 담당 영역 26개 검증 항목과 별도 Backend 회귀·AI E2E 검증을 완료했습니다.
+**최종 결과:** React Frontend와 Spring Boot Backend를 통합하고 데이터 검증·트랜잭션·AI 표지 저장 기능을 구현했습니다. 담당 영역 검증 **26/26 PASS**, Backend 전체 회귀 테스트 **19/19 PASS**, AI E2E 검증 **PASS**를 기록했습니다.
 
-> 문서 기준: 2026.12.09, 통합 커밋 `364d90a`의 소스 및 팀 검증 보고서. 개별 검증의 기준 커밋과 실행 시점은 각 Issue를 따릅니다. Service #81의 초기 요약표에는 미검증 표기가 남아 있으나 상세 로그·Gradle 보고서와 최종 API 정의서의 4/4 PASS 결과를 반영했습니다.
+> 문서 기준: 2026.12.09. API v1.2 및 AI E2E는 `364d90a` 기준이며, 후속 변경 내역과 회귀 테스트 결과는 별도로 기록했습니다. 회귀 테스트 보고서에는 커밋 번호가 포함되지 않아 정확한 실행 HEAD는 별도 확인이 필요합니다. Service 결과는 실제 Gradle 보고서 및 최종 API 정의서의 4/4 PASS를 반영했습니다.
