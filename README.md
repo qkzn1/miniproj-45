@@ -91,11 +91,9 @@
 
 ![4차 도서 등록 화면](./public/cap3.png)
 
-<summary>5차 등록 화면 (장르 기본값 개선)</summary>
+</details>
 
 ![5차 도서 등록 화면](./public/cap11.png)
-
-</details>
 
 
 ### 2.3 도서 상세 조회 및 수정·삭제
