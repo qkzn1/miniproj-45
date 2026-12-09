@@ -6,7 +6,7 @@ function BookCreate({ onCreate, onCancel }) {
   // 입력 데이터 관리
   const [title, setTitle] = useState('')
   const [author, setAuthor] = useState('')
-  const [type, setType] = useState('로맨스')
+  const [type, setType] = useState('')
   const [content, setContent] = useState('')
   const [error, setError] = useState('')
 
@@ -26,6 +26,11 @@ function BookCreate({ onCreate, onCancel }) {
 
     if (author.trim().length > 30) {
       setError('작가 이름은 30자 이내로 입력해주세요.')
+      return
+    }
+
+    if (type.trim() === '') {
+      setError('장르를 선택해주세요.')
       return
     }
 

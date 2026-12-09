@@ -36,6 +36,8 @@ function BookForm({
         value={type}
         onChange={(e) => setType(e.target.value)}
       >
+        <option value="" disabled>도서 종류를 선택하세요</option>
+
         {/* 문학 및 장르소설 */}
         <option value="일반 소설">일반 소설</option>
         <option value="로맨스">로맨스</option>
