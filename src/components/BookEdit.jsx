@@ -1,6 +1,7 @@
 
 import { useState } from 'react'
 import BookForm from './BookForm'
+import { validateBook } from '../utils/validateBook'
 
 function BookEdit({ book, onUpdate, onCancel }) {
 
@@ -15,10 +16,10 @@ function BookEdit({ book, onUpdate, onCancel }) {
 const handleSubmit = (e) => {
     e.preventDefault()
 
-    // 필수 입력값 검사
-    if (!title.trim() || !author.trim() ||
-        !type.trim() || !content.trim()) {
-        alert('제목, 작가, 장르, 내용을 모두 입력해 주세요.')
+    // 비어 있거나 길이를 넘은 항목만 골라서 알림
+    const errors = validateBook({ title, author, type, content })
+    if (errors.length > 0) {
+        alert(errors.join('\n'))
         return
     }
 
